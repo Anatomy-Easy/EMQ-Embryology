@@ -1,0 +1,938 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>EMQ: Embryology</title>
+
+  <style>
+    :root{
+      --blue:#1d4ed8;
+      --blue-2:#2563eb;
+      --bg:#f8fafc;
+      --card:#ffffff;
+      --text:#0f172a;
+      --muted:#64748b;
+      --border:#e5e7eb;
+      --ok:#16a34a;
+      --bad:#dc2626;
+      --soft:#eef2ff;
+      --soft-2:#eff6ff;
+      --shadow: 0 6px 22px rgba(15,23,42,.08);
+      --radius:16px;
+    }
+    *{ box-sizing:border-box; }
+    html{ scroll-behavior:smooth; }
+    body{
+      margin:0;
+      font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;
+      background:linear-gradient(180deg,#f8fbff 0%,#f8fafc 100%);
+      color:var(--text);
+      padding:16px;
+    }
+    .app{ max-width:1100px; margin:0 auto; }
+
+    .topbar{
+      background:var(--blue);
+      color:#fff;
+      border-radius:var(--radius);
+      padding:18px;
+      box-shadow:var(--shadow);
+      margin-bottom:14px;
+    }
+    .title{ margin:0 0 6px 0; font-size:clamp(20px,3vw,28px); font-weight:900; line-height:1.2; }
+    .subtitle{ margin:0; font-size:14px; opacity:.96; line-height:1.45; max-width:940px; }
+
+    .navcard,.panel,.note-card{
+      background:var(--card);
+      border:1px solid var(--border);
+      border-radius:var(--radius);
+      box-shadow:var(--shadow);
+    }
+
+    .navcard,.note-card,.panel{
+      padding:14px;
+      margin-bottom:14px;
+    }
+
+    .section-title{
+      margin:0 0 10px 0;
+      font-size:12px;
+      font-weight:900;
+      letter-spacing:.06em;
+      text-transform:uppercase;
+      color:var(--muted);
+    }
+
+    .note-text{
+      margin:0;
+      color:var(--muted);
+      font-size:13px;
+      line-height:1.5;
+    }
+    .inline-code{
+      font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,"Liberation Mono",monospace;
+      background:#f8fafc;
+      border:1px solid rgba(29,78,216,.18);
+      border-radius:8px;
+      padding:2px 6px;
+      color:#1e3a8a;
+      font-size:12px;
+    }
+
+    .tabs{
+      display:flex;
+      gap:10px;
+      flex-wrap:wrap;
+    }
+    .tabbtn{
+      border:1px solid var(--border);
+      background:#fff;
+      padding:10px 14px;
+      border-radius:999px;
+      cursor:pointer;
+      font-weight:900;
+      font-size:13px;
+      box-shadow:0 1px 6px rgba(0,0,0,.04);
+      color:var(--text);
+    }
+    .tabbtn.active{
+      border-color: rgba(29,78,216,.32);
+      background:var(--soft);
+      color:var(--blue);
+    }
+
+    .panel{
+      padding:14px;
+      margin-bottom:14px;
+    }
+    .hidden{ display:none; }
+
+    .row{
+      display:flex;
+      gap:12px;
+      flex-wrap:wrap;
+      align-items:center;
+      justify-content:space-between;
+      margin-bottom:14px;
+    }
+    .controls,.metrics{
+      display:flex;
+      gap:10px;
+      flex-wrap:wrap;
+      align-items:center;
+    }
+    .btn{
+      border:1px solid var(--border);
+      background:#fff;
+      border-radius:12px;
+      padding:10px 12px;
+      cursor:pointer;
+      font-weight:900;
+      font-size:13px;
+      color:var(--text);
+    }
+    .btn.primary{
+      background:var(--blue);
+      border-color:var(--blue);
+      color:#fff;
+    }
+    .btn.soft{
+      background:var(--soft);
+      border-color:rgba(29,78,216,.2);
+      color:var(--blue);
+    }
+
+    .badge{
+      display:inline-flex;
+      align-items:center;
+      gap:6px;
+      padding:7px 10px;
+      border-radius:999px;
+      background:var(--soft);
+      border:1px solid rgba(29,78,216,.18);
+      color:var(--blue);
+      font-size:12px;
+      font-weight:900;
+      white-space:nowrap;
+    }
+    .metric{
+      display:inline-flex;
+      align-items:center;
+      gap:6px;
+      padding:7px 10px;
+      border-radius:999px;
+      background:#fff;
+      border:1px solid var(--border);
+      color:var(--text);
+      font-size:12px;
+      font-weight:900;
+      white-space:nowrap;
+    }
+
+    details.box{
+      border:1px solid var(--border);
+      border-radius:var(--radius);
+      overflow:hidden;
+      background:#fff;
+      margin-bottom:12px;
+    }
+    details.box[open]{
+      box-shadow:0 1px 10px rgba(15,23,42,.04);
+    }
+    details.box > summary{
+      list-style:none;
+      cursor:pointer;
+      padding:12px 14px;
+      background:var(--soft);
+      border-bottom:1px solid var(--border);
+      display:flex;
+      justify-content:space-between;
+      align-items:center;
+      gap:10px;
+    }
+    details.box > summary::-webkit-details-marker{ display:none; }
+    .summary-left{
+      display:flex;
+      align-items:center;
+      gap:10px;
+      min-width:0;
+    }
+    .summary-title{
+      margin:0;
+      font-size:14px;
+      font-weight:900;
+      color:var(--blue);
+      min-width:0;
+    }
+    .summary-note{
+      color:var(--muted);
+      font-size:12px;
+      font-weight:800;
+      white-space:nowrap;
+    }
+    .boxbody{ padding:14px; }
+
+    .lead{
+      color:var(--muted);
+      font-size:13px;
+      line-height:1.45;
+      margin-bottom:10px;
+    }
+
+    .grid{
+      display:grid;
+      gap:14px;
+      grid-template-columns: 1fr 1.2fr;
+    }
+
+    .optlist{
+      display:grid;
+      gap:8px;
+      margin-top:10px;
+    }
+    .opt{
+      border:1px solid var(--border);
+      border-radius:12px;
+      padding:10px;
+      display:flex;
+      gap:10px;
+      align-items:flex-start;
+      background:#fff;
+    }
+    .opt strong{
+      min-width:30px;
+      display:inline-flex;
+      justify-content:center;
+      align-items:center;
+      border-radius:8px;
+      padding:6px 0;
+      background:var(--soft);
+      color:var(--blue);
+      border:1px solid rgba(29,78,216,.18);
+      font-size:12px;
+    }
+    .opt span{
+      font-size:13px;
+      line-height:1.4;
+    }
+
+    .scenario{
+      border:1px solid var(--border);
+      border-radius:14px;
+      padding:12px;
+      margin-bottom:10px;
+      background:#fff;
+    }
+    .scenario p{
+      margin:0 0 10px 0;
+      font-weight:900;
+      font-size:13px;
+      line-height:1.45;
+    }
+    .answerrow{
+      display:flex;
+      gap:10px;
+      flex-wrap:wrap;
+      align-items:center;
+    }
+    select{
+      border:1px solid var(--border);
+      border-radius:12px;
+      padding:11px 12px;
+      font-size:14px;
+      background:#fff;
+      min-width:260px;
+      max-width:100%;
+      flex:1 1 260px;
+    }
+    .feedback{
+      margin-top:8px;
+      font-size:12px;
+      font-weight:900;
+      display:none;
+    }
+    .feedback.ok{ color:var(--ok); }
+    .feedback.bad{ color:var(--bad); }
+    .reveal{
+      margin-top:8px;
+      padding:10px 12px;
+      border-radius:12px;
+      background:var(--soft-2);
+      border:1px solid #bfdbfe;
+      color:#1e3a8a;
+      font-size:12px;
+      line-height:1.4;
+      display:none;
+    }
+
+    .scoreline{
+      display:flex;
+      gap:10px;
+      flex-wrap:wrap;
+      align-items:center;
+      margin-top:10px;
+    }
+    .score{
+      font-weight:900;
+      font-size:13px;
+    }
+    .progress-wrap{
+      margin-top:10px;
+    }
+    .progress-label{
+      display:flex;
+      justify-content:space-between;
+      align-items:center;
+      gap:10px;
+      margin-bottom:6px;
+      font-size:12px;
+      font-weight:900;
+      color:var(--muted);
+    }
+    .progress{
+      width:100%;
+      height:10px;
+      border-radius:999px;
+      background:#e2e8f0;
+      overflow:hidden;
+      border:1px solid var(--border);
+    }
+    .progress > span{
+      display:block;
+      height:100%;
+      width:0%;
+      background:var(--blue);
+      transition:width .2s ease;
+    }
+
+
+
+    .options-sticky{
+      align-self:start;
+    }
+    @media(min-width: 901px){
+      .options-sticky{
+        position:sticky;
+        top:12px;
+      }
+    }
+
+    @media(max-width: 900px){
+      .grid{ grid-template-columns:1fr; }
+    }
+    @media(max-width: 640px){
+      body{ padding:10px; }
+      .panel,.navcard,.topbar,.note-card{ padding:12px; }
+      .tabs,.controls,.metrics,.answerrow,.row{ flex-direction:column; align-items:stretch; }
+      .tabbtn,.btn,select{ width:100%; }
+      .summary-note{ white-space:normal; text-align:right; }
+    }
+  </style>
+</head>
+
+<body>
+  <div class="app">
+    <div class="topbar">
+      <h1 class="title">EMQ: Embryology</h1>
+      <p class="subtitle">Extended Matching Questions covering axial skeleton embryology, muscular system, limb development, and cardiovascular embryology in strict exam mode.</p>
+    </div>
+
+    <section class="note-card">
+      <h2 class="section-title"></h2>
+    </section>
+
+    <section class="navcard">
+      <h2 class="section-title">Themes</h2>
+      <div class="tabs" id="tabs"></div>
+    </section>
+
+    <div id="panels"></div>
+  </div>
+
+<script>
+  const DATA = {
+  "emq_sets": [
+    {
+      "theme": "Axial Skeleton Embryology",
+      "options": {
+        "A": "Sclerotome",
+        "B": "Intramembranous ossification",
+        "C": "Development from the parietal layer of lateral plate mesoderm",
+        "D": "Notochord",
+        "E": "It allows myotomes to bridge adjacent vertebrae for movement",
+        "F": "Spina bifida"
+      },
+      "questions": [
+        {
+          "scenario": "Which of the following embryonic tissues is the primary source for the development of the ribs?",
+          "correct_option": "A",
+          "explanation": "The ribs are derived from the sclerotome of the paraxial mesoderm, specifically developing from the costal processes of the thoracic vertebrae [1, 2]. The sclerotome is the ventromedial portion of the somite that migrates to form the vertebral column and ribs [1, 3]."
+        },
+        {
+          "scenario": "A newborn is found to have a defect in the formation of the skull vault. Which of the following developmental processes was most likely disrupted?",
+          "correct_option": "B",
+          "explanation": "The flat bones of the skull vault, such as the frontal and parietal bones, develop via intramembranous ossification, where mesenchymal tissue converts directly into bone [4, 5]. Disruptions in this process can lead to anomalies such as anencephaly [6]."
+        },
+        {
+          "scenario": "Which of the following best explains the embryological origin of the sternum?",
+          "correct_option": "C",
+          "explanation": "The sternum develops independently from the ribs and vertebrae, arising from the parietal layer of the lateral plate mesoderm [2, 3]. It forms from two sternal bands in the ventral body wall that migrate medially and fuse [2]."
+        },
+        {
+          "scenario": "During the formation of the intervertebral discs, which structure serves as the precursor for the nucleus pulposus?",
+          "correct_option": "D",
+          "explanation": "The nucleus pulposus is the central, shock-absorbing part of the intervertebral disc and is derived from the notochord [7]. The surrounding annulus fibrosus develops from the sclerotome mesenchyme [7]."
+        },
+        {
+          "scenario": "What is the primary functional significance of the resegmentation process in the developing vertebral column?",
+          "correct_option": "E",
+          "explanation": "Resegmentation occurs when the caudal half of each sclerotome fuses with the cranial half of the adjacent sclerotome below [8]. This rearrangement ensures that myotomes bridge the intervertebral joints, which is necessary for coordinated spinal motion [9]."
+        },
+        {
+          "scenario": "A clinical examination of a newborn reveals that the vertebral arches have failed to fuse properly. Which of the following conditions is most likely present?",
+          "correct_option": "F",
+          "explanation": "Spina bifida is a congenital anomaly that occurs when the vertebral arches fail to fuse properly during development [6]. This defect typically involves the sclerotome-derived structures and is often linked to failures in neural tube closure [6, 10]."
+        }
+      ]
+    },
+    {
+      "theme": "Muscular System Embryology",
+      "options": {
+        "A": "Splanchnic mesoderm",
+        "B": "Myotome",
+        "C": "MyoD and MYF5",
+        "D": "Poland syndrome",
+        "E": "Trigeminal nerve",
+        "F": "Abaxial domain",
+        "G": "C5–T2",
+        "H": "Fibrosis of the sternocleidomastoid muscle",
+        "I": "Pupillary muscles",
+        "J": "Scleraxis"
+      },
+      "questions": [
+        {
+          "scenario": "Which of the following embryological layers is the primary source for the development of cardiac muscle?",
+          "correct_option": "A",
+          "explanation": "Cardiac muscle develops from the splanchnic mesoderm that surrounds the primitive heart tube [1-3]."
+        },
+        {
+          "scenario": "A researcher is studying the differentiation of somites in a developing embryo. Which component of the somite specifically gives rise to the precursor cells for skeletal muscle?",
+          "correct_option": "B",
+          "explanation": "The somite differentiates into three components: the sclerotome (forming vertebrae/ribs), the dermatome (forming dermis), and the myotome, which produces skeletal muscle [4, 5]."
+        },
+        {
+          "scenario": "During embryonic development, certain proteins act as master regulators to direct mesodermal cells toward the skeletal muscle lineage. Which pair of transcription factors serves this role?",
+          "correct_option": "C",
+          "explanation": "MyoD and MYF5 are considered the master regulators of skeletal muscle differentiation, activating the genes necessary for the process [6, 7]."
+        },
+        {
+          "scenario": "A newborn is found to have a complete absence of the pectoralis major muscle on the right side of the chest wall. Which clinical condition is most likely represented in this case?",
+          "correct_option": "D",
+          "explanation": "Poland syndrome is characterized by the congenital absence of the pectoralis major muscle and may be associated with other chest wall anomalies [8]."
+        },
+        {
+          "scenario": "Which of the following cranial nerves provides innervation to the muscles of mastication derived from the first pharyngeal arch?",
+          "correct_option": "E",
+          "explanation": "Muscles of mastication originate from the first pharyngeal arch and are innervated by the trigeminal nerve (Cranial Nerve V) [9]."
+        },
+        {
+          "scenario": "Muscle precursor cells that migrate from the somites into the body wall and limb buds are classified as belonging to a specific developmental domain. Which domain describes these migrating cells?",
+          "correct_option": "F",
+          "explanation": "The abaxial domain contains muscle precursor cells from somites that migrate across the lateral somitic frontier into the body wall and limb buds [10]."
+        },
+        {
+          "scenario": "During the seventh week of development, mesenchymal condensations appear in the limb buds. From which spinal segments do the muscles of the upper limb primarily originate?",
+          "correct_option": "G",
+          "explanation": "Upper limb muscles originate from the spinal segments C5 through T2, while lower limb muscles originate from L2 through S2 [11]."
+        },
+        {
+          "scenario": "A 2-week-old infant presents with a tilted head and a palpable firm mass in the neck. Which mechanism best explains the development of congenital muscular torticollis?",
+          "correct_option": "H",
+          "explanation": "Congenital muscular torticollis results specifically from the shortening or fibrosis of the sternocleidomastoid muscle [8]."
+        },
+        {
+          "scenario": "While most smooth muscle arises from splanchnic mesoderm, some specific smooth muscles differentiate from the ectoderm. Which of the following muscles follows this ectodermal origin?",
+          "correct_option": "I",
+          "explanation": "Specific smooth muscles, such as those of the pupil, sweat glands, and mammary glands, differentiate from the ectoderm rather than mesoderm [1, 12]."
+        },
+        {
+          "scenario": "Tendons play a critical role in connecting muscle to bone. Which transcription factor is responsible for regulating the development of tendons from sclerotome-derived mesenchyme?",
+          "correct_option": "J",
+          "explanation": "Tendons develop from the sclerotome and their development is regulated by the transcription factor SCLERAXIS [13]."
+        }
+      ]
+    },
+    {
+      "theme": "Limb Development",
+      "options": {
+        "A": "Lateral plate mesoderm",
+        "B": "Tbx5",
+        "C": "Apical ectodermal ridge",
+        "D": "Sonic hedgehog",
+        "E": "Apoptosis",
+        "F": "Endochondral ossification"
+      },
+      "questions": [
+        {
+          "scenario": "Which of the following embryonic tissues is the primary source of the undifferentiated mesenchyme found within a developing limb bud?",
+          "correct_option": "A",
+          "explanation": "Limb buds are initially composed of undifferentiated mesenchyme derived from the lateral plate mesoderm, which is then covered by a layer of ectoderm [1]."
+        },
+        {
+          "scenario": "A researcher identifies a transcription factor specifically expressed in the lateral plate mesoderm at the site of future forelimb development. Which of the following factors was most likely identified?",
+          "correct_option": "B",
+          "explanation": "The Homeobox (Hox) genes initiate specific transcription factors to determine limb identity, with Tbx5 being expressed in the area of the future forelimb and Tbx4/Pitx-1 in the future hind limb [2]."
+        },
+        {
+          "scenario": "A newborn is found to have a complete absence of the distal portion of the upper limb while the shoulder and proximal arm structures remain relatively preserved. Which of the following developmental structures was most likely disrupted during early gestation?",
+          "correct_option": "C",
+          "explanation": "The Apical Ectodermal Ridge (AER) is the signaling center primarily responsible for the proximal-distal outgrowth of the limb; its disruption leads to truncation defects where distal structures fail to form [3-5]."
+        },
+        {
+          "scenario": "Which of the following molecular signals is primarily responsible for the patterning of digits along the anterior-posterior axis of the limb?",
+          "correct_option": "D",
+          "explanation": "Patterning along the anterior-posterior (thumb-to-pinky) axis is regulated by the Zone of Polarizing Activity (ZPA), which expresses the Sonic Hedgehog (SHH) gene [6-8]."
+        },
+        {
+          "scenario": "A child is born with two fingers fused together by a web of skin. Which of the following cellular processes most likely failed to occur during the development of this child's hand?",
+          "correct_option": "E",
+          "explanation": "Programmed cell death, or apoptosis, is required to break down the tissue in the interdigital regions between digital rays. Failure of this process leads to syndactyly, or webbing of the digits [3, 9]."
+        },
+        {
+          "scenario": "Which of the following processes is responsible for the formation of the humerus from a hyaline cartilage precursor?",
+          "correct_option": "F",
+          "explanation": "The long bones of the extremities, including the humerus, are formed through endochondral ossification, which involves replacing a hyaline cartilaginous precursor with bone tissue [10, 11]."
+        }
+      ]
+    },
+    {
+      "theme": "Cardiovascular Embryology",
+      "options": {
+        "A": "Truncus arteriosus",
+        "B": "Directional bending of the heart tube",
+        "C": "Ostium secundum",
+        "D": "Aorticopulmonary septum",
+        "E": "Increased pressure in the left atrium",
+        "F": "Ligamentum venosum",
+        "G": "Increased left atrial pressure",
+        "H": "Release of bradykinin",
+        "I": "Fusion of the endocardial cushions",
+        "J": "Anterior displacement of the conotruncal septum"
+      },
+      "questions": [
+        {
+          "scenario": "An embryo at approximately 21 days of gestation is undergoing cardiac development. Which of the following structures is primarily derived from the secondary heart field?",
+          "correct_option": "A",
+          "explanation": "The secondary heart field contributes to the formation of the outflow tract, which includes the conus cordis and truncus arteriosus, whereas the primary heart field forms the atria and the left ventricle [1, 2]."
+        },
+        {
+          "scenario": "A newborn is found to have dextrocardia, where the apex of the heart points toward the right side of the chest. Which of the following embryological processes most likely failed to occur normally?",
+          "correct_option": "B",
+          "explanation": "Cardiac looping involves the cephalic portion of the heart tube bending ventrally, caudally, and to the right; abnormalities in this directional bending result in dextrocardia [3, 4]."
+        },
+        {
+          "scenario": "During the development of the atrial septum, programmed cell death occurs in the upper portion of the septum primum. Which of the following openings is formed by this specific process?",
+          "correct_option": "C",
+          "explanation": "Before the ostium primum is completely closed by the endocardial cushions, cell death produces perforations in the septum primum that coalesce to form the ostium secundum [5, 6]."
+        },
+        {
+          "scenario": "A researcher is studying the role of neural crest cells in cardiovascular development. Which of the following structures would be most severely affected by a failure of these cells to migrate?",
+          "correct_option": "D",
+          "explanation": "The bulbar and truncal ridges, which fuse to form the spiraling aorticopulmonary septum, are derived from neural crest cells [7]."
+        },
+        {
+          "scenario": "A newborn infant takes its first breath, causing a significant drop in pulmonary vascular resistance. Which of the following mechanisms best explains the functional closure of the foramen ovale at this time?",
+          "correct_option": "E",
+          "explanation": "At birth, increased pulmonary blood flow raises left atrial pressure while right atrial pressure falls, pressing the valve of the foramen ovale against the septum secundum and functionally closing the opening [8, 9]."
+        },
+        {
+          "scenario": "During fetal development, a specific vascular shunt allows highly oxygenated blood to bypass the liver and flow directly into the inferior vena cava. Which of the following is the adult remnant of this structure?",
+          "correct_option": "F",
+          "explanation": "The ductus venosus is the fetal shunt that connects the umbilical vein to the inferior vena cava, bypassing the hepatic circulation [1]. After birth, it closes and becomes the ligamentum venosum [2]."
+        },
+        {
+          "scenario": "A healthy newborn takes its first breath and begins to cry. Which of the following physiological changes is most directly responsible for the functional closure of the foramen ovale in this infant?",
+          "correct_option": "G",
+          "explanation": "At birth, lung expansion leads to decreased pulmonary vascular resistance and increased pulmonary blood flow [3]. This results in increased left atrial pressure, which presses the septum primum against the septum secundum to functionally close the foramen ovale [2, 4]."
+        },
+        {
+          "scenario": "A neonate is diagnosed with a patent ductus arteriosus. Which of the following factors normally acts as a primary trigger for the constriction and closure of this structure shortly after birth?",
+          "correct_option": "H",
+          "explanation": "The closure of the ductus arteriosus is postnatally triggered by increased oxygen tension and the release of bradykinin [2, 5]."
+        },
+        {
+          "scenario": "An infant is found to have the most common type of congenital cardiac anomaly. Which of the following developmental processes most likely failed to occur correctly in this patient?",
+          "correct_option": "I",
+          "explanation": "Ventricular septal defects (VSDs) are the most common congenital cardiac anomalies [6]. They result from a failure of fusion between the endocardial cushions, the conotruncal septum, and the muscular interventricular septum [6]."
+        },
+        {
+          "scenario": "A pediatric patient is diagnosed with Tetralogy of Fallot. Which of the following embryological errors is the primary cause of the four associated cardiac defects in this condition?",
+          "correct_option": "J",
+          "explanation": "Tetralogy of Fallot is caused by the anterior displacement of the conotruncal septum, which leads to the four characteristic defects: pulmonary stenosis, VSD, overriding aorta, and right ventricular hypertrophy [7]."
+        }
+      ]
+    }
+  ]
+};
+
+  const $ = (sel) => document.querySelector(sel);
+  const escapeHtml = (s) => String(s ?? "")
+    .replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;")
+    .replaceAll('"',"&quot;").replaceAll("'","&#039;");
+
+  const tabsEl = $("#tabs");
+  const panelsEl = $("#panels");
+  const SUBMITTED = {};
+
+  function getSet(index){ return DATA.emq_sets[index] || {}; }
+  function getQuestions(index){
+    const set = getSet(index);
+    return Array.isArray(set.questions) ? set.questions : [];
+  }
+  function getOptions(index){
+    const set = getSet(index);
+    return set.options || {};
+  }
+  function makeLabel(theme, idx){
+    return String(theme || "").trim() || `Theme ${idx+1}`;
+  }
+  function isSubmitted(setIndex){
+    return !!SUBMITTED[setIndex];
+  }
+  function setLockedState(setIndex, locked){
+    document.querySelectorAll(`#panel_${setIndex} .answerSelect`).forEach(el => {
+      el.disabled = !!locked;
+    });
+    const btn = document.getElementById(`checkAll_${setIndex}`);
+    if(btn) btn.disabled = !!locked;
+  }
+  function getSelected(setIndex, qIndex){
+    const sel = document.querySelector(`#q_${setIndex}_${qIndex}`);
+    return sel ? String(sel.value || "").trim() : "";
+  }
+  function getCorrect(setIndex, qIndex){
+    const q = getQuestions(setIndex)[qIndex] || {};
+    return String(q.correct_option || "").trim();
+  }
+  function getCorrectText(setIndex, qIndex){
+    const optMap = getOptions(setIndex);
+    const correct = getCorrect(setIndex, qIndex);
+    return optMap[correct] || "";
+  }
+  function getExplanation(setIndex, qIndex){
+    const q = getQuestions(setIndex)[qIndex] || {};
+    return String(q.explanation || "").trim();
+  }
+
+  function updateMetrics(setIndex){
+    const questions = getQuestions(setIndex);
+    let answered = 0, correct = 0;
+    for(let i=0;i<questions.length;i++){
+      const selected = getSelected(setIndex, i);
+      const ans = getCorrect(setIndex, i);
+      if(selected) answered++;
+      if(selected && ans && selected === ans) correct++;
+    }
+    const total = questions.length;
+    const pctAnswered = total ? Math.round((answered/total)*100) : 0;
+    const pctCorrect = total ? Math.round((correct/total)*100) : 0;
+    const answeredEl = document.getElementById(`answered_${setIndex}`);
+    const correctEl = document.getElementById(`correct_${setIndex}`);
+    const totalEl = document.getElementById(`total_${setIndex}`);
+    const scoreEl = document.getElementById(`score_${setIndex}`);
+    const progressFill = document.getElementById(`progressFill_${setIndex}`);
+    const progressText = document.getElementById(`progressText_${setIndex}`);
+    if(answeredEl) answeredEl.textContent = `Answered: ${answered}`;
+    if(correctEl) correctEl.textContent = `Correct: ${correct}`;
+    if(totalEl) totalEl.textContent = `Total: ${total}`;
+    if(scoreEl) scoreEl.textContent = isSubmitted(setIndex) ? `Score: ${correct} / ${total} (${pctCorrect}%)` : `Score: Pending submission`;
+    if(progressFill) progressFill.style.width = `${pctAnswered}%`;
+    if(progressText) progressText.textContent = `${pctAnswered}% complete`;
+  }
+
+  function setFeedback(setIndex, qIndex, showIfEmpty=true, showReveal=true){
+    const fb = document.querySelector(`#fb_${setIndex}_${qIndex}`);
+    const reveal = document.querySelector(`#reveal_${setIndex}_${qIndex}`);
+    if(!fb || !reveal) return;
+
+    const selected = getSelected(setIndex, qIndex);
+    const correct = getCorrect(setIndex, qIndex);
+    const correctText = getCorrectText(setIndex, qIndex);
+
+    fb.style.display = "block";
+    fb.classList.remove("ok","bad");
+
+    if(!selected){
+      if(showIfEmpty){
+        fb.classList.add("bad");
+        fb.textContent = "No option selected yet.";
+      } else {
+        fb.style.display = "none";
+        fb.textContent = "";
+      }
+      reveal.style.display = "none";
+      reveal.innerHTML = "";
+      return;
+    }
+
+    if(!correct){
+      fb.classList.add("bad");
+      fb.textContent = "Correct answer not set in DATA.";
+      reveal.style.display = "none";
+      reveal.innerHTML = "";
+      return;
+    }
+
+    if(selected === correct){
+      fb.classList.add("ok");
+      fb.textContent = "Correct.";
+    } else {
+      fb.classList.add("bad");
+      fb.textContent = "Incorrect.";
+    }
+
+    const explanation = getExplanation(setIndex, qIndex);
+    if(showReveal){
+      reveal.innerHTML = `<strong>Correct answer:</strong> ${escapeHtml(correct)} — ${escapeHtml(correctText)}${explanation ? `<br><strong>Explanation:</strong> ${escapeHtml(explanation)}` : ""}`;
+      reveal.style.display = "block";
+    } else {
+      reveal.style.display = "none";
+      reveal.innerHTML = "";
+    }
+  }
+
+  function checkAll(setIndex){
+    if(isSubmitted(setIndex)) return;
+    const questions = getQuestions(setIndex);
+    SUBMITTED[setIndex] = true;
+    for(let i=0;i<questions.length;i++){
+      setFeedback(setIndex, i, true, true);
+    }
+    setLockedState(setIndex, true);
+    updateMetrics(setIndex);
+  }
+
+  function resetSet(setIndex){
+    const questions = getQuestions(setIndex);
+    SUBMITTED[setIndex] = false;
+    for(let i=0;i<questions.length;i++){
+      const sel = document.querySelector(`#q_${setIndex}_${i}`);
+      if(sel){
+        sel.value = "";
+        sel.disabled = false;
+      }
+      const fb = document.querySelector(`#fb_${setIndex}_${i}`);
+      const reveal = document.querySelector(`#reveal_${setIndex}_${i}`);
+      if(fb){
+        fb.style.display = "none";
+        fb.textContent = "";
+        fb.classList.remove("ok","bad");
+      }
+      if(reveal){
+        reveal.style.display = "none";
+        reveal.innerHTML = "";
+      }
+    }
+    setLockedState(setIndex, false);
+    updateMetrics(setIndex);
+  }
+
+  function renderEmq(setObj, mountEl, setIndex){
+    mountEl.innerHTML = "";
+    const options = getOptions(setIndex);
+    const questions = getQuestions(setIndex);
+    const optEntries = Object.entries(options);
+
+    const wrapper = document.createElement("div");
+    wrapper.className = "grid";
+
+    const left = document.createElement("div");
+    left.innerHTML = `
+      <details class="box options-sticky" id="options_${setIndex}" open>
+        <summary>
+          <div class="summary-left">
+            <span class="badge">Options</span>
+            <h3 class="summary-title">${escapeHtml(setObj.theme || "EMQ Set")}</h3>
+          </div>
+          <span class="summary-note">${optEntries.length} options</span>
+        </summary>
+        <div class="boxbody">
+          <div class="lead">Each option may be used once, more than once, or not at all.</div>
+          <div class="optlist">
+            ${optEntries.map(([k,v]) => `
+              <div class="opt">
+                <strong>${escapeHtml(k)}</strong>
+                <span>${escapeHtml(v)}</span>
+              </div>
+            `).join("")}
+          </div>
+        </div>
+      </details>
+    `;
+
+    const right = document.createElement("div");
+    right.innerHTML = `
+      <details class="box" id="questions_${setIndex}" open>
+        <summary>
+          <div class="summary-left">
+            <span class="badge">Scenarios</span>
+            <h3 class="summary-title">${questions.length} scenario${questions.length === 1 ? "" : "s"}</h3>
+          </div>
+          <span class="summary-note">Answer and review</span>
+        </summary>
+        <div class="boxbody">
+          ${questions.map((q, i) => `
+            <div class="scenario">
+              <p>${i+1}. ${escapeHtml(q.scenario || "—")}</p>
+              <div class="answerrow">
+                <select class="answerSelect" id="q_${setIndex}_${i}" aria-label="Choose option for scenario ${i+1}">
+                  <option value="">Select option...</option>
+                  ${optEntries.map(([k,v]) => `<option value="${escapeHtml(k)}">${escapeHtml(k)} — ${escapeHtml(v)}</option>`).join("")}
+                </select>
+              </div>
+              <div class="feedback" id="fb_${setIndex}_${i}"></div>
+              <div class="reveal" id="reveal_${setIndex}_${i}" style="display:none;"></div>
+            </div>
+          `).join("")}
+          <div class="scoreline">
+            <div class="score" id="score_${setIndex}">Score: Pending submission</div>
+          </div>
+          <div class="progress-wrap">
+            <div class="progress-label">
+              <span>Completion</span>
+              <span id="progressText_${setIndex}">0% complete</span>
+            </div>
+            <div class="progress"><span id="progressFill_${setIndex}"></span></div>
+          </div>
+        </div>
+      </details>
+    `;
+
+    wrapper.appendChild(left);
+    wrapper.appendChild(right);
+    mountEl.appendChild(wrapper);
+
+    mountEl.querySelectorAll(".answerSelect").forEach(sel => {
+      sel.addEventListener("change", () => {
+        const parts = sel.id.split("_");
+        const sIdx = Number(parts[1]);
+        const qIdx = Number(parts[2]);
+        if(isSubmitted(sIdx)) return;
+        const fb = document.querySelector(`#fb_${sIdx}_${qIdx}`);
+        const reveal = document.querySelector(`#reveal_${sIdx}_${qIdx}`);
+        if(fb){
+          fb.style.display = "none";
+          fb.textContent = "";
+          fb.classList.remove("ok","bad");
+        }
+        if(reveal){
+          reveal.style.display = "none";
+          reveal.innerHTML = "";
+        }
+        updateMetrics(sIdx);
+      });
+    });
+
+    updateMetrics(setIndex);
+  }
+
+  function setActive(index){
+    tabsEl.querySelectorAll(".tabbtn").forEach((btn, i) => {
+      btn.classList.toggle("active", i === index);
+    });
+    panelsEl.querySelectorAll(".panel").forEach((p, i) => {
+      p.classList.toggle("hidden", i !== index);
+    });
+  }
+
+  function buildUI(){
+    const sets = Array.isArray(DATA.emq_sets) ? DATA.emq_sets : [];
+    tabsEl.innerHTML = "";
+    panelsEl.innerHTML = "";
+
+    if(!sets.length){
+      tabsEl.innerHTML = `<div class="lead">No EMQ sets found.</div>`;
+      return;
+    }
+
+    sets.forEach((setObj, idx) => {
+      const tab = document.createElement("button");
+      tab.type = "button";
+      tab.className = "tabbtn";
+      tab.textContent = makeLabel(setObj.theme, idx);
+      tab.addEventListener("click", () => setActive(idx));
+      tabsEl.appendChild(tab);
+
+      const panel = document.createElement("section");
+      panel.className = "panel hidden";
+      panel.id = `panel_${idx}`;
+      panel.innerHTML = `
+        <div class="row">
+          <div class="metrics">
+            <span class="badge">${escapeHtml(makeLabel(setObj.theme, idx))}</span>
+            <span class="metric" id="answered_${idx}">Answered: 0</span>
+            <span class="metric" id="correct_${idx}">Correct: 0</span>
+            <span class="metric" id="total_${idx}">Total: 0</span>
+          </div>
+          <div class="controls">
+            <button class="btn primary" type="button" id="checkAll_${idx}">Submit / Check All</button>            <button class="btn" type="button" id="reset_${idx}">Reset</button>
+          </div>
+        </div>
+        <div id="mount_${idx}"></div>
+      `;
+      panelsEl.appendChild(panel);
+
+      SUBMITTED[idx] = false;
+      renderEmq(setObj, panel.querySelector(`#mount_${idx}`), idx);
+
+      panel.querySelector(`#checkAll_${idx}`).addEventListener("click", () => checkAll(idx));      panel.querySelector(`#reset_${idx}`).addEventListener("click", () => resetSet(idx));
+    });
+
+    setActive(0);
+  }
+
+  buildUI();
+</script>
+</body>
+</html>
